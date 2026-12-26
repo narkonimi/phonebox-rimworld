@@ -76,6 +76,3 @@
 - Ярлыки не работают — проверь argument у rim-work-priority в config.json
 - Мелькает консоль — все subprocess с CREATE_NO_WINDOW
 
-## Лицензия
-
-MIT

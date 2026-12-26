@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>PhoneBoxHealth</AssemblyName>
+    <RootNamespace>PhoneBoxHealth</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <OutputPath>..\Assemblies</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+    <NoWarn>MSB3277;MSB3243</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PhoneBoxHealth.cs" />
+    <Reference Include="Assembly-CSharp">
+      <HintPath>D:\Games\RimWorld.v1.7.5021\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

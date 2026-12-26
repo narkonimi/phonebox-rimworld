@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>PhoneBox Health Bridge</name>
+  <author>narkonimi</author>
+  <packageId>narkonimi.phoneboxhealth</packageId>
+  <modVersion>1.0.0</modVersion>
+  <description>HTTP endpoint on 127.0.0.1:229 for pawn capacities and pain.</description>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <loadAfter>
+    <li>Ludeon.RimWorld</li>
+    <li>RedEyeDev.RIMAPI</li>
+  </loadAfter>
+</ModMetaData>

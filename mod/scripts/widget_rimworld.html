@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  button { font: inherit; color: inherit; background: none; border: 0; -webkit-appearance: none; appearance: none; }
+  html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    --acc: #f59e0b;
+    --acc-soft: #fbbf24;
+    --red: #ef4444; --green: #22c55e; --yellow: #eab308; --gray: #94a3b8;
+    container-type: size;
+    color: #eef2f6;
+    font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  #root {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    padding: clamp(6px, 2.5cqh, 12px) clamp(8px, 2.5cqw, 14px);
+    gap: 4px;
+  }
+  .header { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+  .h-top { display: flex; align-items: baseline; gap: 8px; }
+  .h-title {
+    font-size: clamp(11px, 4.5cqh, 15px);
+    font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--acc-soft);
+  }
+  .h-date { font-size: clamp(9.5px, 3.8cqh, 12px); color: var(--gray); margin-left: auto; }
+  .h-weather {
+    font-size: clamp(9px, 3.6cqh, 11px); color: var(--gray);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .alerts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+  .alert {
+    font-size: clamp(8.5px, 3.2cqh, 10.5px); font-weight: 600;
+    padding: 1px 5px; border-radius: 6px;
+    background: rgba(239, 68, 68, 0.16); color: #fca5a5; white-space: nowrap;
+  }
+  .list {
+    flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
+    gap: 2px; overflow-y: auto; touch-action: pan-y;
+  }
+  .pawn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 6px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer; transition: background 0.15s, transform 0.1s;
+    color: inherit; text-align: left; flex: 0 0 auto; min-height: 30px;
+  }
+  .pawn:active { background: rgba(245, 158, 11, 0.18); transform: scale(0.99); }
+  .p-name {
+    font-size: clamp(10.5px, 4cqh, 13px); font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; flex: 1 1 auto;
+  }
+  .p-job {
+    font-size: clamp(9.5px, 3.6cqh, 11.5px); color: var(--gray);
+    white-space: nowrap; flex: 0 0 auto;
+  }
+  .p-bar {
+    width: 28px; height: 4px; border-radius: 2px;
+    background: rgba(255, 255, 255, 0.08); overflow: hidden;
+    flex: 0 0 auto; position: relative;
+  }
+  .p-bar i { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: 2px; }
+  .idle {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    color: #5b6472; font-size: 12px; text-align: center; padding: 12px;
+  }
+  #detail {
+    position: absolute; inset: 0; background: #0b0d10;
+    display: none; flex-direction: column;
+    padding: clamp(6px, 2.5cqh, 12px) clamp(8px, 2.5cqw, 14px);
+    gap: 4px; z-index: 5;
+  }
+  #detail.show { display: flex; }
+  .d-top { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .d-back {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border-radius: 50%; background: rgba(255, 255, 255, 0.06);
+    color: #eef2f6; font-size: 18px; cursor: pointer; flex: 0 0 auto;
+  }
+  .d-back:active { background: rgba(245, 158, 11, 0.22); }
+  .d-name {
+    font-size: clamp(13px, 4.8cqh, 16px); font-weight: 700;
+    flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .d-sub {
+    font-size: clamp(9.5px, 3.4cqh, 11px); color: var(--gray);
+    flex: 0 0 auto; white-space: nowrap;
+  }
+  .d-body { flex: 1 1 0; min-height: 0; display: flex; gap: 4px; }
+  .d-content {
+    flex: 1 1 0; min-width: 0; min-height: 0;
+    overflow-y: auto; touch-action: pan-y;
+    display: flex; flex-direction: column; gap: 2px;
+    padding-right: 2px;
+  }
+  .d-tabs {
+    flex: 0 0 auto;
+    display: flex; flex-direction: column; gap: 3px;
+    width: clamp(72px, 16cqw, 104px);
+  }
+  .d-tab {
+    font-size: clamp(10.5px, 3.8cqh, 13px); font-weight: 700;
+    padding: 8px 5px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #94a3b8; cursor: pointer;
+    text-align: center; white-space: nowrap;
+    flex: 1 1 auto;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 36px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .d-tab.active { background: rgba(245, 158, 11, 0.30); color: #fef3c7; }
+  .d-tab:active { background: rgba(245, 158, 11, 0.45); }
+
+  .d-row {
+    display: flex; align-items: center; gap: 5ch;
+    padding: 4px 6px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    cursor: pointer; flex: 0 0 auto; min-height: 26px;
+  }
+  .d-row:active { background: rgba(245, 158, 11, 0.15); }
+  .d-row .wt {
+    font-size: clamp(10px, 3.6cqh, 12px); color: #cbd5e1;
+    flex: 0 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .d-row .pr {
+    flex: 0 0 auto; min-width: 22px; text-align: center;
+    font-weight: 700; padding: 1px 6px; border-radius: 5px;
+    font-size: clamp(10px, 3.4cqh, 11.5px);
+  }
+  .pr.p0 { color: #475569; background: rgba(255, 255, 255, 0.04); }
+  .pr.p1 { color: #fecaca; background: rgba(239, 68, 68, 0.35); }
+  .pr.p2 { color: #fed7aa; background: rgba(249, 115, 22, 0.35); }
+  .pr.p3 { color: #fef08a; background: rgba(234, 179, 8, 0.30); }
+  .pr.p4 { color: #cbd5e1; background: rgba(148, 163, 184, 0.25); }
+
+  .n-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 2px 4px; font-size: clamp(9.5px, 3.4cqh, 11px);
+    flex: 0 0 auto; min-height: 20px;
+  }
+  .n-name { color: #94a3b8; flex: 0 0 auto; min-width: 9ch; white-space: nowrap; }
+  .n-bar {
+    flex: 1 1 auto; min-width: 20px; height: 4px; border-radius: 2px;
+    background: rgba(255, 255, 255, 0.08); overflow: hidden; position: relative;
+  }
+  .n-bar i { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: 2px; }
+  .n-val {
+    color: #cbd5e1; flex: 0 0 auto; min-width: 4ch;
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+  .chip {
+    font-size: clamp(9px, 3.2cqh, 10.5px);
+    padding: 1px 6px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06); color: #cbd5e1;
+    white-space: nowrap;
+  }
+  .chip.sup { color: #a78bfa; }
+  .section-title {
+    font-size: clamp(9px, 3.2cqh, 10.5px);
+    font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--acc-soft);
+    margin-top: 4px; padding: 0 4px;
+  }
+  .skill-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 2px 4px; font-size: clamp(9.5px, 3.4cqh, 11px);
+    flex: 0 0 auto; min-height: 18px;
+  }
+  .skill-name { color: #cbd5e1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skill-lvl { color: #cbd5e1; font-weight: 600; flex: 0 0 auto; min-width: 3ch; text-align: right; }
+  .skill-passion { flex: 0 0 auto; font-size: 0.9em; }
+  .skill-dis { color: #475569; text-decoration: line-through; }
+
+  .mood-factor {
+    display: flex; align-items: baseline; gap: 6px;
+    padding: 1px 4px; font-size: clamp(9.5px, 3.4cqh, 11px);
+    flex: 0 0 auto;
+  }
+  .mf-label { color: #cbd5e1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mf-off { font-weight: 600; flex: 0 0 auto; min-width: 4ch; text-align: right; }
+  .mf-off.pos { color: #86efac; }
+  .mf-off.neg { color: #fca5a5; }
+
+  .empty-row { color: #5b6472; font-size: clamp(9.5px, 3.4cqh, 11px); padding: 4px; text-align: center; }
+
+  .op-card {
+    display: flex; flex-direction: column;
+    padding: 3px 6px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.025);
+    border-left: 2px solid rgba(148, 163, 184, 0.25);
+    flex: 0 0 auto;
+  }
+  .op-card.positive { border-left-color: rgba(134, 239, 172, 0.55); }
+  .op-card.negative { border-left-color: rgba(252, 165, 165, 0.55); }
+  .op-head { display: flex; align-items: baseline; gap: 6px; padding: 1px 0; }
+  .op-name {
+    color: #e2e8f0; font-weight: 600;
+    font-size: clamp(10px, 3.6cqh, 12px);
+    flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .op-val {
+    flex: 0 0 auto; font-weight: 700;
+    font-size: clamp(10px, 3.6cqh, 12px);
+    min-width: 4ch; text-align: right;
+  }
+  .op-val.pos { color: #86efac; }
+  .op-val.neg { color: #fca5a5; }
+  .op-break {
+    display: flex; flex-direction: column; gap: 0;
+    margin-left: 4px; padding-left: 6px;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .op-break-row {
+    display: flex; align-items: baseline; gap: 6px;
+    font-size: clamp(8.5px, 3.0cqh, 10px); min-height: 14px;
+  }
+  .op-break-label {
+    color: #94a3b8; flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .op-break-score {
+    flex: 0 0 auto; font-weight: 600;
+    min-width: 3.5ch; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .op-break-score.pos { color: #86efac; }
+  .op-break-score.neg { color: #fca5a5; }
+
+  .pain-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 6px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    font-size: clamp(9.5px, 3.4cqh, 11px);
+    flex: 0 0 auto; min-height: 22px; margin-bottom: 2px;
+  }
+  .pain-row .p-name { color: #94a3b8; flex: 0 0 auto; min-width: 6ch; }
+  .pain-row .p-bar { width: auto; flex: 1 1 auto; height: 5px; border-radius: 2px; }
+  .pain-row .p-val { flex: 0 0 auto; font-weight: 600; min-width: 12ch; text-align: right; }
+
+  .hed-card {
+    display: flex; flex-direction: column;
+    padding: 3px 6px 4px 6px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.025);
+    border-left: 2px solid rgba(148, 163, 184, 0.25);
+    gap: 1px; margin-bottom: 2px; flex: 0 0 auto;
+  }
+  .hed-card.bleeding { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.06); }
+  .hed-card.danger   { border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.05); }
+  .hed-card.tended   { border-left-color: #22c55e; }
+  .hed-head { display: flex; align-items: baseline; gap: 5px; }
+  .hed-mark { flex: 0 0 auto; font-size: 1em; min-width: 1.4em; }
+  .hed-label {
+    color: #e2e8f0; font-weight: 600;
+    font-size: clamp(10px, 3.5cqh, 11.5px);
+    flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hed-meta {
+    color: #94a3b8; flex: 0 0 auto;
+    font-size: clamp(8.5px, 3.0cqh, 10px); white-space: nowrap;
+  }
+  .hed-sub {
+    color: #cbd5e1; font-size: clamp(8.5px, 3.0cqh, 10px);
+    padding-left: 1.4em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hed-chips {
+    display: flex; flex-wrap: wrap; gap: 3px;
+    padding-left: 1.4em; margin-top: 1px;
+  }
+  .hed-chip {
+    font-size: clamp(8px, 2.8cqh, 9.5px);
+    padding: 0 5px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06); color: #cbd5e1;
+    white-space: nowrap;
+  }
+  .hed-chip.pain { color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+  .hed-chip.perm { color: #a78bfa; background: rgba(167, 139, 250, 0.12); }
+  .hed-chip.tend { color: #86efac; background: rgba(134, 239, 172, 0.12); }
+  .hed-chip.bleed { color: #fca5a5; background: rgba(239, 68, 68, 0.2); }
+  .hed-chip.danger { color: #fcd34d; background: rgba(245, 158, 11, 0.15); }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="header">
+    <div class="h-top"><div class="h-title">RimWorld</div><div class="h-date" id="hDate">—</div></div>
+    <div class="h-weather" id="hWeather">—</div>
+    <div class="alerts" id="alerts"></div>
+  </div>
+  <div id="list" class="list"></div>
+  <div id="idle" class="idle" style="display:none">Не в игре</div>
+</div>
+
+<div id="detail">
+  <div class="d-top">
+    <button class="d-back" id="dBack">←</button>
+    <div class="d-name" id="dName">—</div>
+    <div class="d-sub" id="dSub"></div>
+  </div>
+  <div class="d-body">
+    <div class="d-content" id="dContent"></div>
+    <div class="d-tabs" id="dTabs">
+      <button class="d-tab active" data-tab="work">Работа</button>
+      <button class="d-tab" data-tab="social">Социум</button>
+      <button class="d-tab" data-tab="person">Персона</button>
+      <button class="d-tab" data-tab="needs">Нужды</button>
+      <button class="d-tab" data-tab="health">Здоровье</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var KEY = 'rimworld';
+  var listEl = document.getElementById('list');
+  var idleEl = document.getElementById('idle');
+  var hDate = document.getElementById('hDate');
+  var hWeather = document.getElementById('hWeather');
+  var alertsEl = document.getElementById('alerts');
+  var detail = document.getElementById('detail');
+  var dBack = document.getElementById('dBack');
+  var dName = document.getElementById('dName');
+  var dSub = document.getElementById('dSub');
+  var dTabs = document.getElementById('dTabs');
+  var dContent = document.getElementById('dContent');
+
+  var state = null, workTypes = [], currentPawnId = null, activeTab = 'work';
+
+  var WORK_RU = {
+    'Firefighter': 'Пожаротушение', 'Patient': 'Пациент', 'Doctor': 'Врач',
+    'PatientBedRest': 'Постельный режим', 'BasicWorker': 'Чернорабочий',
+    'Warden': 'Надзиратель', 'Handling': 'Дрессировка', 'Cooking': 'Готовка',
+    'Hunting': 'Охота', 'Construction': 'Строительство', 'Growing': 'Выращивание',
+    'Mining': 'Горное дело', 'PlantCutting': 'Рубка растений',
+    'Smithing': 'Кузнечное дело', 'Tailoring': 'Портняжное дело',
+    'Art': 'Искусство', 'Crafting': 'Ремесло', 'Hauling': 'Переноска',
+    'Cleaning': 'Уборка', 'Research': 'Исследования', 'Childcare': 'Уход за детьми',
+    'DarkStudy': 'Тёмные знания', 'Fishing': 'Рыбалка'
+  };
+  var JOB_RU = {
+    'Research': 'Исследует', 'LayDown': 'Отдыхает', 'CutPlant': 'Рубка растений',
+    'DoBill': 'Ремесло', 'Mine': 'Горное дело', 'Construct': 'Строительство',
+    'Cook': 'Готовка', 'Goto': 'Перемещение', 'Wait': 'Ожидание',
+    'Idle': 'Без дела', 'Haul': 'Переноска', 'Clean': 'Уборка',
+    'Hunt': 'Охота', 'Grow': 'Выращивание', 'TendPatient': 'Лечит',
+    'Tend': 'Лечит', 'Patient': 'Пациент', 'Sleep': 'Сон',
+    'Wander': 'Бродит', 'GotoAndWait': 'Перемещение'
+  };
+  var NEEDS_RU = {
+    'sleep': 'Сон', 'comfort': 'Комфорт', 'beauty': 'Красота',
+    'joy': 'Радость', 'energy': 'Энергия', 'drugs_desire': 'Наркотики',
+    'surrounding_beauty': 'Окруж. красота', 'fresh_air': 'Свежий воздух'
+  };
+  var SKILLS_RU = {
+    'Shooting': 'Стрельба', 'Melee': 'Ближний бой', 'Construction': 'Строительство',
+    'Mining': 'Горное дело', 'Cooking': 'Готовка', 'Plants': 'Растения',
+    'Animals': 'Животные', 'Crafting': 'Ремесло', 'Artistic': 'Искусство',
+    'Medical': 'Медицина', 'Social': 'Социальные', 'Intellectual': 'Интеллект'
+  };
+  var GENDER_RU = { 'Female': 'Ж', 'Male': 'М', 'Other': '?', 'None': '—' };
+
+  var CAP_ORDER = [
+    ['Consciousness', 'Сознание'],
+    ['Moving', 'Движение'],
+    ['Manipulation', 'Работа'],
+    ['Talking', 'Речь'],
+    ['Eating', 'Питание'],
+    ['Sight', 'Зрение'],
+    ['Hearing', 'Слух'],
+    ['Breathing', 'Дыхание'],
+    ['BloodFiltration', 'Фильтрация крови'],
+    ['BloodPumping', 'Кровообращение'],
+    ['Digestion', 'Пищеварение']
+  ];
+
+  function loc(dict, key) { return dict[key] || key || '—'; }
+  function callRun(id, value) {
+    if (!window.phonebox || typeof phonebox.run !== 'function') return null;
+    try { return (typeof value === 'undefined') ? phonebox.run(id) : phonebox.run(id, value); }
+    catch (e) { return null; }
+  }
+  function esc(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtDate(dt) {
+    if (!dt || typeof dt !== 'object') return '—';
+    var p = [];
+    if (dt.year != null) p.push('Г' + dt.year);
+    if (dt.quadrum != null) p.push('К' + dt.quadrum);
+    if (dt.day != null) p.push('Д' + dt.day);
+    if (dt.hour != null) p.push((dt.hour < 10 ? '0' : '') + dt.hour + ':00');
+    return p.length ? p.join(' ') : '—';
+  }
+  function fmtWeather(w) {
+    if (!w || typeof w !== 'object') return '—';
+    var p = [];
+    if (w.weather) p.push(w.weather);
+    if (w.outdoor_temp != null) p.push(Math.round(w.outdoor_temp) + '°C');
+    else if (w.temperature != null) p.push(Math.round(w.temperature) + '°C');
+    return p.length ? p.join(' · ') : '—';
+  }
+  function healthColor(v) {
+    v = Math.max(0, Math.min(1, Number(v) || 0));
+    if (v > 0.7) return '#22c55e'; if (v > 0.4) return '#eab308'; return '#ef4444';
+  }
+  function fmtSigned(n) {
+    var v = Number(n);
+    if (isNaN(v)) v = 0;
+    return (v >= 0 ? '+' : '') + (Math.round(v * 10) / 10).toFixed(1);
+  }
+  function painColor(p) {
+    p = Number(p) || 0;
+    if (p < 0.01) return '#475569';
+    if (p < 0.2)  return '#22c55e';
+    if (p < 0.4)  return '#eab308';
+    if (p < 0.6)  return '#f59e0b';
+    if (p < 0.8)  return '#f97316';
+    if (p < 1.0)  return '#ef4444';
+    return '#a855f7';
+  }
+  function painLabel(p) {
+    p = Number(p) || 0;
+    if (p < 0.01) return 'Нет';
+    if (p < 0.2)  return 'Лёгкая';
+    if (p < 0.4)  return 'Средняя';
+    if (p < 0.6)  return 'Сильная';
+    if (p < 0.8)  return 'Острая';
+    if (p < 1.0)  return 'Невыносимая';
+    return 'Шок';
+  }
+
+  function render() {
+    if (!state || !state.ok) {
+      idleEl.style.display = 'flex'; listEl.style.display = 'none';
+      hDate.textContent = '—'; hWeather.textContent = '—'; alertsEl.innerHTML = ''; return;
+    }
+    idleEl.style.display = 'none'; listEl.style.display = 'flex';
+    hDate.textContent = fmtDate(state.datetime);
+    hWeather.textContent = fmtWeather(state.weather);
+
+    alertsEl.innerHTML = '';
+    var al = state.alerts || [];
+    for (var i = 0; i < Math.min(al.length, 4); i++) {
+      var a = al[i];
+      var text = typeof a === 'string' ? a : (a.text || a.label || a.message || '');
+      if (!text) continue;
+      var div = document.createElement('div'); div.className = 'alert';
+      div.textContent = '⚠ ' + text; alertsEl.appendChild(div);
+    }
+
+    listEl.innerHTML = '';
+    var cs = state.colonists || [];
+    for (var j = 0; j < cs.length; j++) {
+      var c = cs[j];
+      var btn = document.createElement('button'); btn.className = 'pawn';
+      var h = Math.max(0, Math.min(1, c.health));
+      btn.innerHTML =
+        '<div class="p-name">' + esc(c.name) + '</div>' +
+        '<div class="p-job">' + esc(loc(JOB_RU, c.job)) + '</div>' +
+        '<div class="p-bar"><i style="width:' + (h * 100) + '%;background:' + healthColor(h) + '"></i></div>';
+      btn.addEventListener('click', (function(col) { return function() { openDetail(col.id); }; })(c));
+      listEl.appendChild(btn);
+    }
+  }
+
+  function findColonist(id) {
+    if (!state || !state.colonists) return null;
+    for (var i = 0; i < state.colonists.length; i++) if (state.colonists[i].id === id) return state.colonists[i];
+    return null;
+  }
+  function openDetail(id) {
+    currentPawnId = id; activeTab = 'work';
+    renderDetail(); detail.classList.add('show');
+  }
+  function renderDetail() {
+    var c = findColonist(currentPawnId);
+    if (!c) { detail.classList.remove('show'); currentPawnId = null; return; }
+    dName.textContent = c.name || '?';
+    dSub.textContent = (c.age || '?') + ' лет · ' + loc(GENDER_RU, c.gender);
+    var tabs = dTabs.querySelectorAll('.d-tab');
+    for (var i = 0; i < tabs.length; i++)
+      tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === activeTab);
+    dContent.innerHTML = '';
+    if (activeTab === 'work') renderWorkTab(c);
+    else if (activeTab === 'social') renderSocialTab(c);
+    else if (activeTab === 'person') renderPersonTab(c);
+    else if (activeTab === 'needs') renderNeedsTab(c);
+    else if (activeTab === 'health') renderHealthTab(c);
+  }
+
+  function renderWorkTab(c) {
+    var wts = (state.work_types && state.work_types.length) ? state.work_types : workTypes;
+    workTypes = wts;
+    var prio = c.prio || {};
+    for (var i = 0; i < wts.length; i++) {
+      var wt = wts[i], p = prio[wt]; if (p == null) p = 0;
+      var row = document.createElement('div'); row.className = 'd-row';
+      row.setAttribute('data-wt', wt);
+      row.innerHTML =
+        '<span class="wt">' + esc(loc(WORK_RU, wt)) + '</span>' +
+        '<span class="pr p' + p + '" data-p="' + p + '">' + (p === 0 ? '–' : p) + '</span>';
+      row.addEventListener('click', (function(pid, work, idx, cp) {
+        return function() { cyclePriority(pid, work, idx, cp); };
+      })(c.id, wt, i, p));
+      dContent.appendChild(row);
+    }
+  }
+  function cyclePriority(pawnId, work, workIdx, currentPrio) {
+    var newPrio = currentPrio >= 4 ? 0 : currentPrio + 1;
+    callRun('rim-work-priority', pawnId * 1000 + workIdx * 10 + newPrio);
+    var c = findColonist(pawnId);
+    if (c) { if (!c.prio) c.prio = {}; if (newPrio === 0) delete c.prio[work]; else c.prio[work] = newPrio; }
+    var rows = dContent.querySelectorAll('.d-row');
+    for (var j = 0; j < rows.length; j++) {
+      if (rows[j].getAttribute('data-wt') === work) {
+        var pr = rows[j].querySelector('.pr');
+        pr.className = 'pr p' + newPrio; pr.setAttribute('data-p', String(newPrio));
+        pr.textContent = newPrio === 0 ? '–' : String(newPrio);
+        var clone = rows[j].cloneNode(true);
+        rows[j].parentNode.replaceChild(clone, rows[j]);
+        clone.addEventListener('click', (function(pid, wt, idx, p) {
+          return function() { cyclePriority(pid, wt, idx, p); };
+        })(pawnId, work, workIdx, newPrio));
+        break;
+      }
+    }
+  }
+
+  function renderSocialTab(c) {
+    var s = c.social || {};
+    var rel = s.relations || [];
+    var op = s.opinions || [];
+
+    if (rel.length > 0) {
+      var st1 = document.createElement('div'); st1.className = 'section-title';
+      st1.textContent = 'Связи'; dContent.appendChild(st1);
+      for (var i = 0; i < rel.length; i++) {
+        var r = rel[i];
+        var line = document.createElement('div'); line.className = 'n-row';
+        var text = (typeof r === 'string') ? r :
+          ((r.name || r.other || r.pawn || r.label || '?') +
+           (r.kind ? ' — ' + r.kind : (r.relation ? ' — ' + r.relation : '')));
+        line.innerHTML = '<span style="color:#cbd5e1">' + esc(text) + '</span>';
+        dContent.appendChild(line);
+      }
+    }
+
+    if (op.length > 0) {
+      var st2 = document.createElement('div'); st2.className = 'section-title';
+      st2.textContent = 'Мнения (' + op.length + ')'; dContent.appendChild(st2);
+      for (var k = 0; k < op.length; k++) {
+        var o = op[k];
+        var nm = o.name || o.other || o.target || o.pawn_name || '?';
+        var val = (o.opinion != null) ? Number(o.opinion) : 0;
+        var card = document.createElement('div');
+        card.className = 'op-card ' + (val >= 0 ? 'positive' : 'negative');
+
+        var head = document.createElement('div'); head.className = 'op-head';
+        head.innerHTML =
+          '<span class="op-name">' + esc(nm) + '</span>' +
+          '<span class="op-val ' + (val >= 0 ? 'pos' : 'neg') + '">' + fmtSigned(val) + '</span>';
+        card.appendChild(head);
+
+        var bd = o.breakdown || [];
+        if (bd.length > 0) {
+          var box = document.createElement('div'); box.className = 'op-break';
+          for (var b = 0; b < bd.length; b++) {
+            var bi = bd[b];
+            var bscore = Number(bi.score || 0);
+            var row = document.createElement('div'); row.className = 'op-break-row';
+            row.innerHTML =
+              '<span class="op-break-label">' + esc(bi.label || '?') + '</span>' +
+              '<span class="op-break-score ' + (bscore >= 0 ? 'pos' : 'neg') + '">' + fmtSigned(bscore) + '</span>';
+            box.appendChild(row);
+          }
+          card.appendChild(box);
+        }
+        dContent.appendChild(card);
+      }
+    }
+
+    if (rel.length === 0 && op.length === 0) {
+      var e = document.createElement('div'); e.className = 'empty-row';
+      e.textContent = 'Нет связей и мнений'; dContent.appendChild(e);
+    }
+    if (s.children) {
+      var ct = document.createElement('div'); ct.className = 'section-title';
+      ct.textContent = 'Дети: ' + s.children; dContent.appendChild(ct);
+    }
+  }
+
+  function renderPersonTab(c) {
+    var st = document.createElement('div'); st.className = 'section-title';
+    st.textContent = 'Черты характера'; dContent.appendChild(st);
+    var traits = c.traits || [];
+    if (traits.length === 0) {
+      var e = document.createElement('div'); e.className = 'empty-row';
+      e.textContent = 'Нет черт'; dContent.appendChild(e);
+    } else {
+      var chips = document.createElement('div'); chips.className = 'chips';
+      for (var i = 0; i < traits.length; i++) {
+        var ch = document.createElement('span');
+        ch.className = 'chip' + (traits[i].suppressed ? ' sup' : '');
+        ch.textContent = traits[i].label || '?'; chips.appendChild(ch);
+      }
+      dContent.appendChild(chips);
+    }
+    var sk = document.createElement('div'); sk.className = 'section-title';
+    sk.textContent = 'Навыки'; dContent.appendChild(sk);
+    var skills = c.skills || [];
+    if (skills.length === 0) {
+      var e2 = document.createElement('div'); e2.className = 'empty-row';
+      e2.textContent = 'Нет навыков'; dContent.appendChild(e2); return;
+    }
+    for (var j = 0; j < skills.length; j++) {
+      var s = skills[j], row = document.createElement('div'); row.className = 'skill-row';
+      var passion = s.passion === 1 ? '🔥' : (s.passion >= 2 ? '🔥🔥' : '');
+      row.innerHTML =
+        '<span class="skill-name' + (s.disabled ? ' skill-dis' : '') + '">' +
+          esc(loc(SKILLS_RU, s.name)) + '</span>' +
+        '<span class="skill-passion">' + passion + '</span>' +
+        '<span class="skill-lvl">' + (s.level != null ? s.level : '?') + '</span>';
+      dContent.appendChild(row);
+    }
+  }
+
+  function renderNeedsTab(c) {
+    var n = c.needs || {};
+    var order = ['sleep','comfort','joy','beauty','surrounding_beauty','fresh_air','energy','drugs_desire'];
+    for (var i = 0; i < order.length; i++) {
+      var key = order[i], v = (n[key] != null) ? Number(n[key]) : 0; if (isNaN(v)) v = 0;
+      var pct = Math.max(0, Math.min(1, v)) * 100;
+      var row = document.createElement('div'); row.className = 'n-row';
+      row.innerHTML =
+        '<span class="n-name">' + esc(loc(NEEDS_RU, key)) + '</span>' +
+        '<div class="n-bar"><i style="width:' + pct + '%;background:' + healthColor(v) + '"></i></div>' +
+        '<span class="n-val">' + v.toFixed(2) + '</span>';
+      dContent.appendChild(row);
+    }
+    var moodVal = (c.mood != null) ? Number(c.mood) : 0.5;
+    var mr = document.createElement('div'); mr.className = 'n-row';
+    mr.innerHTML =
+      '<span class="n-name">Настроение</span>' +
+      '<div class="n-bar"><i style="width:' + (Math.max(0, Math.min(1, moodVal)) * 100) + '%;background:' + healthColor(moodVal) + '"></i></div>' +
+      '<span class="n-val">' + moodVal.toFixed(2) + '</span>';
+    dContent.appendChild(mr);
+    var md = c.mood_details || {};
+    var factors = md.factors || [];
+    if (factors.length > 0) {
+      var ft = document.createElement('div'); ft.className = 'section-title';
+      ft.textContent = 'Мысли'; dContent.appendChild(ft);
+      for (var j = 0; j < factors.length; j++) {
+        var f = factors[j], off = Number(f.offset || 0);
+        var cls = off >= 0 ? 'pos' : 'neg', sign = off >= 0 ? '+' : '';
+        var fr = document.createElement('div'); fr.className = 'mood-factor';
+        fr.innerHTML =
+          '<span class="mf-label">' + esc(f.label || '?') + '</span>' +
+          '<span class="mf-off ' + cls + '">' + sign + off + '</span>';
+        dContent.appendChild(fr);
+      }
+    }
+  }
+
+  function renderHealthTab(c) {
+    var med = c.medical || {};
+    var isDowned = !!med.is_downed;
+    var isDead = !!med.is_dead;
+
+    // === БОЛЬ ===
+    var pain = Number(med.pain || 0);
+    if (isNaN(pain)) pain = 0;
+    var painPct = Math.max(0, Math.min(1, pain)) * 100;
+    var painName = (med.pain_label || painLabel(pain));
+    var painRow = document.createElement('div'); painRow.className = 'pain-row';
+    painRow.innerHTML =
+      '<span class="p-name">Боль</span>' +
+      '<div class="p-bar" title="' + (pain * 100).toFixed(1) + '%"><i style="width:' + painPct + '%;background:' + painColor(pain) + '"></i></div>' +
+      '<span class="p-val" style="color:' + painColor(pain) + '">' + esc(painName) + ' ' + Math.round(pain * 100) + '%</span>';
+    dContent.appendChild(painRow);
+
+    // === CAPACITIES ===
+    var caps = med.capacities || {};
+    var hasCaps = false;
+    for (var ci = 0; ci < CAP_ORDER.length; ci++) {
+      if (caps[CAP_ORDER[ci][0]] != null) { hasCaps = true; break; }
+    }
+
+    if (hasCaps) {
+      var cTitle = document.createElement('div'); cTitle.className = 'section-title';
+      cTitle.textContent = 'Показатели'; dContent.appendChild(cTitle);
+      for (var cj = 0; cj < CAP_ORDER.length; cj++) {
+        var ckey = CAP_ORDER[cj][0], clabel = CAP_ORDER[cj][1];
+        var cv = caps[ckey];
+        if (cv == null) continue;
+        cv = Math.max(0, Math.min(1, Number(cv) || 0));
+        var cpct = cv * 100;
+        var crow = document.createElement('div'); crow.className = 'n-row';
+        crow.innerHTML =
+          '<span class="n-name">' + esc(clabel) + '</span>' +
+          '<div class="n-bar"><i style="width:' + cpct + '%;background:' + healthColor(cv) + '"></i></div>' +
+          '<span class="n-val">' + Math.round(cpct) + '%</span>';
+        dContent.appendChild(crow);
+      }
+    }
+
+    // === Здоровье ===
+    var hVal = Number(med.health != null ? med.health : c.health);
+    if (isNaN(hVal)) hVal = 0;
+    var hPct = Math.max(0, Math.min(1, hVal)) * 100;
+    var hRow = document.createElement('div'); hRow.className = 'n-row';
+    hRow.innerHTML =
+      '<span class="n-name">Здоровье</span>' +
+      '<div class="n-bar"><i style="width:' + hPct + '%;background:' + healthColor(hVal) + '"></i></div>' +
+      '<span class="n-val">' + hVal.toFixed(2) + '</span>';
+    dContent.appendChild(hRow);
+
+    if (!hasCaps) {
+      function statRow(label, raw) {
+        var v = Number(raw); if (isNaN(v)) v = 0;
+        var dash = (v === 0 && !isDowned && !isDead);
+        var pct = Math.max(0, Math.min(1, v)) * 100;
+        var r = document.createElement('div'); r.className = 'n-row';
+        r.innerHTML =
+          '<span class="n-name">' + esc(label) + '</span>' +
+          '<div class="n-bar"><i style="width:' + pct + '%;background:' + healthColor(v) + '"></i></div>' +
+          '<span class="n-val">' + (dash ? '—' : v.toFixed(2)) + '</span>';
+        dContent.appendChild(r);
+      }
+      statRow('Сознание', med.consciousness);
+      statRow('Движение', med.moving);
+    }
+
+    if (isDowned) {
+      var d = document.createElement('div'); d.className = 'empty-row'; d.style.color = '#fca5a5';
+      d.textContent = '⚠ Лежит (downed)'; dContent.appendChild(d);
+    }
+    if (isDead) {
+      var dd = document.createElement('div'); dd.className = 'empty-row'; dd.style.color = '#fca5a5';
+      dd.textContent = '💀 Мёртв'; dContent.appendChild(dd);
+    }
+
+    // === ТРАВМЫ ===
+    var hd = med.hediffs || [];
+    var ht = document.createElement('div'); ht.className = 'section-title';
+    ht.textContent = 'Травмы и болезни (' + hd.length + ')'; dContent.appendChild(ht);
+
+    if (hd.length === 0) {
+      var e = document.createElement('div'); e.className = 'empty-row';
+      e.textContent = 'Нет'; dContent.appendChild(e);
+    } else {
+      for (var j = 0; j < hd.length; j++) {
+        var h = hd[j];
+        var label = h.label_cap || h.label || h.def_name || '?';
+        var mark = '•', cls = '';
+        if (h.bleeding) { mark = '🩸'; cls = 'bleeding'; }
+        else if (h.is_currently_life_threatening) { mark = '⚠'; cls = 'danger'; }
+        else if (h.is_tended) { mark = '✔'; cls = 'tended'; }
+
+        var meta = [];
+        if (h.severity_label) meta.push(h.severity_label);
+        if (h.age_string) meta.push(h.age_string);
+
+        var card = document.createElement('div');
+        card.className = 'hed-card ' + cls;
+        var head = document.createElement('div'); head.className = 'hed-head';
+        head.innerHTML =
+          '<span class="hed-mark">' + mark + '</span>' +
+          '<span class="hed-label">' + esc(label) + '</span>' +
+          '<span class="hed-meta">' + esc(meta.join(' · ')) + '</span>';
+        card.appendChild(head);
+
+        if (h.part_label) {
+          var sub = document.createElement('div'); sub.className = 'hed-sub';
+          sub.textContent = h.part_label; card.appendChild(sub);
+        }
+
+        var chips = [];
+        if (h.is_permanent) chips.push({ t: 'постоянно', c: 'perm' });
+        if (h.is_lethal && h.can_ever_kill) chips.push({ t: 'может убить', c: 'danger' });
+        if (h.tendable_now) chips.push({ t: 'можно лечить', c: 'tend' });
+        else if (h.is_tended) chips.push({ t: 'обработано', c: 'tend' });
+        if (h.bleeding) chips.push({ t: 'кровоточит', c: 'bleed' });
+        var po = Number(h.pain_offset || 0);
+        if (po > 0) chips.push({ t: 'Боль +' + Math.round(po * 100) + '%', c: 'pain' });
+
+        if (chips.length > 0) {
+          var cb = document.createElement('div'); cb.className = 'hed-chips';
+          for (var ci2 = 0; ci2 < chips.length; ci2++) {
+            var chip = document.createElement('span');
+            chip.className = 'hed-chip ' + chips[ci2].c;
+            chip.textContent = chips[ci2].t; cb.appendChild(chip);
+          }
+          card.appendChild(cb);
+        }
+        dContent.appendChild(card);
+      }
+    }
+
+    if (med.is_self_tend_allowed) {
+      var sat = document.createElement('div');
+      sat.className = 'empty-row'; sat.style.color = '#86efac';
+      sat.textContent = '✓ Самолечение разрешено';
+      dContent.appendChild(sat);
+    }
+  }
+
+  function onPush(map) {
+    if (!window.phonebox) return;
+    var p = map || (phonebox.data && phonebox.data.push) || {};
+    var d = p[KEY];
+    var payload = null;
+    if (d && d.data && d.data.value) payload = d.data.value;
+    else if (d && d.value) payload = d.value;
+    else if (d && d.ok !== undefined) payload = d;
+    if (payload) {
+      state = payload;
+      if (payload.work_types && payload.work_types.length) workTypes = payload.work_types;
+      render();
+      if (detail.classList.contains('show')) {
+        var c = findColonist(currentPawnId);
+        if (!c) { detail.classList.remove('show'); currentPawnId = null; }
+        else {
+          dName.textContent = c.name || '?';
+          dSub.textContent = (c.age || '?') + ' лет · ' + loc(GENDER_RU, c.gender);
+          if (activeTab !== 'work') renderDetail();
+        }
+      }
+    }
+  }
+
+  if (window.phonebox && typeof phonebox.on === 'function') phonebox.on('push', onPush);
+  try { onPush(); } catch (e) {}
+  setInterval(function() { try { onPush(); } catch (e) {} }, 1000);
+  dBack.addEventListener('click', function() { detail.classList.remove('show'); currentPawnId = null; });
+  dTabs.addEventListener('click', function(e) {
+    var t = e.target.closest('.d-tab'); if (!t) return;
+    activeTab = t.getAttribute('data-tab'); renderDetail();
+  });
+})();
+</script>
+</body>
+</html>
